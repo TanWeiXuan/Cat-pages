@@ -493,6 +493,32 @@ function layers() {
   range("opacity", "%");
   buttons();
 }
+function mergeDown(upper) {
+  const index = d.layers.indexOf(upper);
+  const lower = d.layers[index - 1];
+  if (!lower) return;
+  if (![upper, lower].every((layer) => layer.visible && layer.opacity))
+    return announce("Show both layers and raise their opacity above zero first.");
+  edit(() => {
+    // Combine just these two sheets of ink, keeping the template and other layers editable separately.
+    if (hasInk(upper) || hasInk(lower)) {
+      const ink = canvas(artWidth, artHeight);
+      const ctx = ink.getContext("2d");
+      for (const layer of [lower, upper]) {
+        ctx.globalAlpha = layer.opacity / 100;
+        ctx.drawImage(layerCanvas(layer), 0, 0);
+      }
+      lower.image = ink.toDataURL();
+      imports.set(lower.image, ink);
+    }
+    lower.strokes = [];
+    lower.opacity = 100;
+    cache.delete(upper.id);
+    cache.delete(lower.id);
+    d.layers.splice(index, 1);
+    d.active = lower.id;
+  });
+}
 function layerMenu(l, anchor) {
   const i = d.layers.indexOf(l);
   function move(delta) {
@@ -515,6 +541,7 @@ function layerMenu(l, anchor) {
     ],
     ["Move up", "up", () => move(1), i === d.layers.length - 1],
     ["Move down", "down", () => move(-1), i === 0],
+    ["Merge down", "merge", () => mergeDown(l), i === 0],
     ["Clear layer", "eraser", () => clearLayer(l), !hasInk(l)],
     [
       "Delete layer",
@@ -830,7 +857,7 @@ function help() {
     "A few shortcuts.",
     `<p>Draw inside the cat. Use two fingers to move or pinch to zoom. With a mouse, scroll to zoom and hold Space to pan.</p>
  <dl><dt>Brush / Eraser / Pan</dt><dd>B · E · H</dd><dt>Brush size</dt><dd>[ &nbsp; ]</dd><dt>Fit cat / Face</dt><dd>F · Shift F</dd><dt>Undo / Redo</dt><dd>⌘ or Ctrl Z · Shift Z</dd><dt>Save cat</dt><dd>⌘ or Ctrl S</dd></dl>
- <p>Use + in Layers to draw on a separate sheet. Tap the three dots on a layer to rename, copy, reorder or delete it. Each pose keeps its own draft in this browser.</p>`,
+ <p>Use + in Layers to draw on a separate sheet. Tap the three dots for layer options. Merge down combines two visible layers and keeps the lower name. Undo separates them again. Each pose keeps its own draft in this browser.</p>`,
   );
 }
 function more() {

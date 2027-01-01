@@ -140,3 +140,45 @@ test("Ink reaches the black outline on both templates, including after PNG impor
     assert(await edge(), which + " import");
   }
 });
+test("Merge down preserves visible ink and opacity, supports undo and persists after erasing", async (t) => {
+  const p = await setup(t);
+  await p.click("#face");
+  await p.mouse.click(630, 435);
+  await p.locator("#opacity").press("PageDown");
+  await p.click("#add");
+  await p.mouse.click(700, 435);
+  await p.locator("#opacity").press("PageDown");
+  const ink = () => p.evaluate(() => composite.toDataURL());
+  const before = await ink();
+  const merge = async () => {
+    await p.click('[title="Options for Layer 2"]');
+    await p.click('[title="Merge down"]');
+  };
+  await p.click('[title="Hide Layer 1"]');
+  await merge();
+  assert.equal(await p.locator(".row:not(.locked)").count(), 2);
+  await p.click('[title="Show Layer 1"]');
+  await merge();
+  assert.deepEqual(await p.evaluate(() => [d.layers.length, active().name, active().opacity]), [
+    1,
+    "Layer 1",
+    100,
+  ]);
+  assert.equal(await ink(), before);
+  await p.click('[title="Options for Layer 1"]');
+  assert(await p.isDisabled('[title="Merge down"]'));
+  await p.click("#undo");
+  assert.deepEqual(await p.evaluate(() => d.layers.map((l) => l.opacity)), [90, 90]);
+  await p.click("#redo");
+  await p.click('[data-tool="eraser"]');
+  await p.mouse.click(630, 435);
+  const after = await ink();
+  assert(after !== before && (await p.evaluate(() => visibleInk())));
+  await p.click("#undo");
+  assert.equal(await ink(), before);
+  await p.click("#redo");
+  await p.waitForFunction(() => $("status").textContent === "Draft saved");
+  await p.reload();
+  await p.waitForFunction(() => ready);
+  assert.equal(await ink(), after);
+});
