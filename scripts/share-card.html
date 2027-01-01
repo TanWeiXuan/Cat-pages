@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <title>Cat. — Share card artwork</title>
+  <style>
+    body {
+      background: #eee;
+      text-align: center;
+    }
+    canvas {
+      width: min(100%, 1200px);
+      display: block;
+      margin: 1rem auto;
+    }
+  </style>
+  <!-- Serve the parent of the Cat and Cat-pages checkouts on localhost,
+       then open this page and save the PNG in Cat-pages/docs/. -->
+  <canvas id="card" width="1200" height="630"></canvas>
+  <a download="draw-a-cat.png" id="save">Save draw-a-cat.png</a>
+  <script src="../docs/ink.js"></script>
+  <script type="module">
+    const card = document.getElementById("card");
+    const ctx = card.getContext("2d");
+    const paper = "#fffdf6",
+      gold = "#ffde70",
+      pink = "#ffafa1";
+    const ink = (path, size = 10, color = charcoal) => drawPaths(ctx, path, size, color);
+    function shape(path, color, size = 10) {
+      ink(path, size);
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.fillStyle = "#99d9ea";
+    ctx.fillRect(0, 0, 1200, 630);
+
+    const cat = new Image();
+    cat.src = "../../Cat/cats/cat_sitting_cat.png";
+    await cat.decode();
+    ctx.drawImage(cat, 1000, 80, 620, 456, 300, 174, 620, 456);
+
+    // Hand lettering. Leave room for a centered square crop.
+    ctx.save();
+    ctx.translate(342, 66);
+    ctx.scale(0.94, 1);
+    ctx.rotate(-0.04);
+    ink("378,108 436,102 489,101 526,102", 24, gold);
+    ink("12,12 7,50 3,91|0,11 26,3 50,6 70,22 68,50 53,72 29,86 3,91", 15);
+    ink("92,40 87,87 95,61 108,42 121,42", 14);
+    const a = "171,44 160,38 141,45 128,69 129,86 144,89 162,70 174,38 166,81 174,88";
+    ink(a, 14);
+    ink("199,39 197,78 203,90 217,73 231,43 231,81 237,88 249,77 266,41", 14);
+    ctx.save();
+    ctx.translate(176, 0);
+    ink(a, 14);
+    ctx.restore();
+    ink("421,47 415,38 398,40 382,60 382,80 395,90 411,86 425,74", 14);
+    ctx.save();
+    ctx.translate(302, 0);
+    ink(a, 14);
+    ctx.restore();
+    ink("511,13 497,65 497,85 507,89 521,78|486,42 529,39", 14);
+    ink("550,83", 19);
+    ctx.restore();
+
+    // An unfinished loop and a pencil.
+    ink("-5,420 49,434 102,405 131,355 108,333 75,343 75,375 115,398 179,385 210,347 191,313 154,293", 8);
+    ctx.save();
+    ctx.translate(154, 293);
+    ctx.rotate(-1.2);
+    shape("0,0 60,-29 226,-30 247,-27 251,-16 251,17 245,29 226,30 62,29 0,0", gold, 9);
+    shape("0,0 60,-29 72,-23 62,-2 74,10 62,29 0,0", paper, 8);
+    shape("0,0 26,-12 31,0 26,12 0,0", charcoal, 6);
+    shape("204,-30 236,-30 250,-25 251,-6 251,18 244,29 231,30 204,30 204,-30", pink, 8);
+    ink("182,-29 182,29|95,-10 157,-10", 7);
+    ctx.restore();
+
+    function sparkle(x, y, k) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(k, k);
+      shape("0,-55 9,-17 22,-8 47,0 16,10 8,22 0,55 -9,18 -20,8 -48,0 -15,-10 -9,-22 0,-55", gold, 8);
+      ctx.restore();
+    }
+    sparkle(987, 303, 1.1);
+    sparkle(1083, 185, 0.6);
+    sparkle(104, 134, 0.63);
+    sparkle(240, 483, 0.53);
+
+    document.getElementById("save").href = card.toDataURL();
+  </script>
+</html>
