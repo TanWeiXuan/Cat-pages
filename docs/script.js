@@ -39,7 +39,7 @@ let pose = "sitting",
   forward = [],
   tool = "brush",
   ready = false;
-let template, mask, composite, offsetX, offsetY, artWidth, artHeight;
+let template, mask, composite, artwork, offsetX, offsetY, artWidth, artHeight;
 let cache = new Map(),
   imports = new Map(),
   drafts = {},
@@ -167,12 +167,28 @@ function makeMask() {
   [offsetX, offsetY, artWidth, artHeight] = profiles[pose].bounds;
   mask = canvas(artWidth, artHeight);
   composite = canvas(artWidth, artHeight);
+  artwork = canvas(artWidth, artHeight);
   const ctx = mask.getContext("2d", { willReadFrequently: true });
   ctx.drawImage(template, -offsetX, -offsetY);
   const data = ctx.getImageData(0, 0, artWidth, artHeight),
     a = data.data;
-  for (let i = 0; i < a.length; i += 4)
-    a[i + 3] = a[i] === 255 && a[i + 1] === 255 && a[i + 2] === 255 ? 255 : 0;
+  // Include the antialiased inner edge, stopping at solid black or the blue side.
+  let fringe = [];
+  for (let i = 0; i < a.length; i += 4) {
+    const grey = a[i] === a[i + 1] && a[i] === a[i + 2];
+    a[i + 3] = grey && a[i] === 255 ? 255 : 0;
+    if (grey && a[i] > 0 && a[i] < 255) fringe.push(i + 3);
+  }
+  const stride = artWidth * 4;
+  while (fringe.length) {
+    const remaining = fringe.filter((i) => {
+      if (!(a[i - 4] || a[i + 4] || a[i - stride] || a[i + stride])) return true;
+      a[i] = 255;
+      return false;
+    });
+    if (remaining.length === fringe.length) break;
+    fringe = remaining;
+  }
   ctx.putImageData(data, 0, 0);
 }
 function stroke(ctx, s) {
@@ -216,6 +232,10 @@ function combine() {
   ctx.globalCompositeOperation = "destination-in";
   ctx.drawImage(mask, 0, 0);
   ctx.globalCompositeOperation = "source-over";
+  // Scale the finished drawing once so zooming cannot introduce a light halo.
+  const art = artwork.getContext("2d");
+  art.drawImage(template, -offsetX, -offsetY);
+  art.drawImage(composite, 0, 0);
   paint();
 }
 function paint() {
@@ -226,8 +246,7 @@ function paint() {
   screenCtx.fillStyle = "#99d9ea";
   screenCtx.fillRect(0, 0, w, h + 1);
   screenCtx.setTransform(ratio * k, 0, 0, ratio * k, x * ratio, y * ratio);
-  screenCtx.drawImage(template, 0, 0);
-  screenCtx.drawImage(composite, offsetX, offsetY);
+  screenCtx.drawImage(artwork, offsetX, offsetY);
   $("percent").textContent = Math.round((k / base) * 100) + "%";
   const hint = $("hint"),
     show = !current && !hasDrawing() && Math.abs(k - base) < 0.001;
@@ -1101,6 +1120,7 @@ async function importPNG() {
     const cut = canvas(artWidth, artHeight),
       cc = cut.getContext("2d"),
       pixels = cc.createImageData(artWidth, artHeight);
+    const allowed = mask.getContext("2d").getImageData(0, 0, artWidth, artHeight).data;
     let found = false;
     for (let y = 0; y < H; y++)
       for (let x = 0; x < W; x++) {
@@ -1113,10 +1133,13 @@ async function importPNG() {
           (data[i] !== 153 || data[i + 1] !== 217 || data[i + 2] !== 234)
         )
           throw Error();
-        if (base[i] !== 255 || base[i + 1] !== 255 || base[i + 2] !== 255) continue;
-        const alpha = ((255 - Math.max(data[i], data[i + 1], data[i + 2])) * data[i + 3]) / 255;
+        if (x < offsetX || x >= offsetX + artWidth) continue;
+        const j = ((y - offsetY) * artWidth + (x - offsetX)) * 4 + 3;
+        if (!allowed[j]) continue;
+        const grey = Math.max(data[i], data[i + 1], data[i + 2]);
+        const alpha = (1 - grey / base[i]) * data[i + 3];
         if (alpha > 0) {
-          pixels.data[((y - offsetY) * artWidth + (x - offsetX)) * 4 + 3] = alpha;
+          pixels.data[j] = alpha;
           found = true;
         }
       }

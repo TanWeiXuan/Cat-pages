@@ -107,3 +107,36 @@ test("Touch navigation and erasing stay separate from other layers", async (t) =
   await p.tap('[title="Hide Layer 1"]');
   assert.equal(await p.evaluate(() => visibleInk()), false);
 });
+test("Ink reaches the black outline on both templates, including after PNG import", async (t) => {
+  const p = await setup(t);
+  for (const which of ["sitting", "standing"]) {
+    await p.click('[data-pose="' + which + '"]');
+    await p.waitForFunction((which) => ready && pose === which, which);
+    await p.click("#face");
+    await p.locator("#size").press("End");
+    const [x, y] = await p.evaluate(() => [
+      camera.x + 1105 * camera.k,
+      view.getBoundingClientRect().y + camera.y + 340 * camera.k,
+    ]);
+    await p.mouse.click(x, y);
+    const edge = () =>
+      p.evaluate(() => {
+        const ctx = outputCanvas().getContext("2d");
+        const strip = ctx.getImageData(1088, 340, 18, 1).data;
+        ctx.drawImage(template, 0, 0);
+        const outer = ctx.getImageData(1088, 340, 1, 1).data;
+        return strip.every((v, i) => v === (i < 4 ? outer[i] : i % 4 === 3 ? 255 : 0));
+      });
+    assert(await edge(), which);
+    const png = await p.evaluate(() => outputCanvas().toDataURL().split(",")[1]);
+    await p.click("#undo");
+    assert.equal(await edge(), false);
+    await p.setInputFiles("#source", {
+      name: "cat.png",
+      mimeType: "image/png",
+      buffer: Buffer.from(png, "base64"),
+    });
+    await p.waitForFunction(() => active().image);
+    assert(await edge(), which + " import");
+  }
+});
