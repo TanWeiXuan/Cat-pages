@@ -456,7 +456,91 @@ function thumb(img, layer) {
   }
   return el;
 }
+function moveLayer(layer, index) {
+  if (index === d.layers.indexOf(layer)) return;
+  edit(() => {
+    d.layers.splice(d.layers.indexOf(layer), 1);
+    d.layers.splice(index, 0, layer);
+    d.active = layer.id;
+  });
+  $("stack").querySelector(".active").scrollIntoView({ block: "nearest" });
+}
+let cancelDrag;
+function startLayerDrag(e, layer) {
+  if (e.button !== 0 || !e.isPrimary || current || cancelDrag) return;
+  closeMenus();
+  const handle = e.currentTarget,
+    stack = $("stack");
+  const rows = all("#stack .row:not(.locked)");
+  const row = handle.parentElement,
+    start = rows.indexOf(row);
+  const pitch = rows[1].offsetTop - rows[0].offsetTop;
+  const scroll = stack.scrollTop;
+  let y = e.clientY,
+    target = start,
+    dragging = false,
+    frame;
+  const listeners = new AbortController();
+  const options = { signal: listeners.signal };
+  function update() {
+    const delta = y - e.clientY + stack.scrollTop - scroll;
+    target = clamp(start + Math.round(delta / pitch), 0, rows.length - 1);
+    rows.forEach((item, i) => {
+      let shift = 0;
+      if (i === start) shift = clamp(delta, -start * pitch, (rows.length - 1 - start) * pitch);
+      else if (start < i && i <= target) shift = -pitch;
+      else if (target <= i && i < start) shift = pitch;
+      item.style.transform = "translateY(" + shift + "px)";
+    });
+  }
+  function scrollAtEdge() {
+    const { top, bottom } = stack.getBoundingClientRect();
+    const old = stack.scrollTop;
+    if (y < top + 20) stack.scrollTop -= 6;
+    else if (y > bottom - 20) stack.scrollTop += 6;
+    if (old !== stack.scrollTop) update();
+    frame = requestAnimationFrame(scrollAtEdge);
+  }
+  function finish(event) {
+    if (event && event.pointerId !== e.pointerId) return;
+    cancelAnimationFrame(frame);
+    listeners.abort();
+    cancelDrag = null;
+    if (!dragging) return;
+    row.classList.remove("dragging");
+    for (const item of rows) item.style.transform = "";
+    if (event?.type === "pointerup") moveLayer(layer, rows.length - 1 - target);
+  }
+  cancelDrag = () => finish();
+  handle.setPointerCapture(e.pointerId);
+  // Prevent a quick drop from turning into a scroll fling that consumes the next tap.
+  handle.addEventListener(
+    "touchmove",
+    (event) => {
+      if (event.cancelable) event.preventDefault();
+    },
+    { ...options, passive: false },
+  );
+  handle.addEventListener(
+    "pointermove",
+    (event) => {
+      if (e.pointerId !== event.pointerId) return;
+      y = event.clientY;
+      if (!dragging) {
+        if (Math.abs(y - e.clientY) < 5) return;
+        dragging = true;
+        row.classList.add("dragging");
+        frame = requestAnimationFrame(scrollAtEdge);
+      }
+      update();
+    },
+    options,
+  );
+  for (const type of ["pointerup", "pointercancel", "lostpointercapture"])
+    handle.addEventListener(type, finish, options);
+}
 function layers() {
+  cancelDrag?.();
   const stack = $("stack");
   const scroll = stack.scrollTop;
   stack.replaceChildren();
@@ -475,6 +559,11 @@ function layers() {
     const label = document.createElement("span");
     label.textContent = l.name;
     select.append(thumb(layerCanvas(l), l), label);
+    if (d.layers.length > 1) {
+      select.title = l.name + " · Drag to reorder";
+      select.classList.add("movable");
+      select.onpointerdown = (event) => startLayerDrag(event, l);
+    }
     select.ondblclick = () => rename(l);
     const options = button("", "more", "Options for " + l.name, () => layerMenu(l, options));
     row.append(eye, select, options);
@@ -521,13 +610,6 @@ function mergeDown(upper) {
 }
 function layerMenu(l, anchor) {
   const i = d.layers.indexOf(l);
-  function move(delta) {
-    edit(() => {
-      d.layers.splice(i, 1);
-      d.layers.splice(i + delta, 0, l);
-      d.active = l.id;
-    });
-  }
   menu(anchor, [
     ["Rename", "rename", () => rename(l)],
     [
@@ -539,8 +621,8 @@ function layerMenu(l, anchor) {
       },
       d.layers.length >= limit,
     ],
-    ["Move up", "up", () => move(1), i === d.layers.length - 1],
-    ["Move down", "down", () => move(-1), i === 0],
+    ["Move up", "up", () => moveLayer(l, i + 1), i === d.layers.length - 1],
+    ["Move down", "down", () => moveLayer(l, i - 1), i === 0],
     ["Merge down", "merge", () => mergeDown(l), i === 0],
     ["Clear layer", "eraser", () => clearLayer(l), !hasInk(l)],
     [
@@ -666,6 +748,7 @@ function finishStroke(cancel = false) {
   refresh();
 }
 function stopInput() {
+  cancelDrag?.();
   finishStroke();
   gesture = null;
   points.clear();
@@ -857,7 +940,7 @@ function help() {
     "A few shortcuts.",
     `<p>Draw inside the cat. Use two fingers to move or pinch to zoom. With a mouse, scroll to zoom and hold Space to pan.</p>
  <dl><dt>Brush / Eraser / Pan</dt><dd>B · E · H</dd><dt>Brush size</dt><dd>[ &nbsp; ]</dd><dt>Fit cat / Face</dt><dd>F · Shift F</dd><dt>Undo / Redo</dt><dd>⌘ or Ctrl Z · Shift Z</dd><dt>Save cat</dt><dd>⌘ or Ctrl S</dd></dl>
- <p>Use + in Layers to draw on a separate sheet. Tap the three dots for layer options. Merge down combines two visible layers and keeps the lower name. Undo separates them again. Each pose keeps its own draft in this browser.</p>`,
+ <p>Use + in Layers to draw on a separate sheet. Drag a layer by its name or thumbnail to reorder it. Tap the three dots for layer options. Merge down combines two visible layers and keeps the lower name. Undo separates them again. Each pose keeps its own draft in this browser.</p>`,
   );
 }
 function more() {
@@ -980,6 +1063,7 @@ function wire() {
       return;
     }
     if (key === "escape") {
+      if (cancelDrag) return cancelDrag();
       closeMenus();
       toggleMobileLayers(false);
       finishStroke(true);
@@ -1008,6 +1092,7 @@ function wire() {
     }
   });
   new ResizeObserver(() => {
+    cancelDrag?.();
     closeMenus();
     resize();
   }).observe($("studio"));

@@ -420,6 +420,33 @@ input[type="range"]::-moz-range-progress {
   font-size: 14px;
   overflow: hidden;
 }
+.row .movable {
+  cursor: grab;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  gap: 7px;
+}
+.movable::after {
+  content: "";
+  margin-left: auto;
+  flex: none;
+  width: 10px;
+  height: 15px;
+  background: radial-gradient(currentColor 1.2px, transparent 1.4px) 0 0 / 5px 5px;
+  opacity: 0.5;
+}
+.row.dragging {
+  position: relative;
+  z-index: 1;
+  border-color: currentColor;
+  box-shadow: 0 3px 6px #201f1c33;
+}
+.row.dragging:not(.active) {
+  background: var(--paper);
+}
+.row.dragging .movable {
+  cursor: grabbing;
+}
 .select span {
   overflow: hidden;
   text-overflow: ellipsis;

@@ -182,3 +182,46 @@ test("Merge down preserves visible ink and opacity, supports undo and persists a
   await p.waitForFunction(() => ready);
   assert.equal(await ink(), after);
 });
+test("Dragging reorders drawing layers in one undo step and Escape cancels", async (t) => {
+  const p = await setup(t);
+  await p.click("#add");
+  await p.click("#add");
+  const first = p.locator(".row .movable").first();
+  const names = () => p.locator("#stack .select").allTextContents();
+  const original = ["Layer 3", "Layer 2", "Layer 1", "Template"];
+  await first.dragTo(p.locator(".locked"));
+  assert.deepEqual(await names(), ["Layer 2", "Layer 1", "Layer 3", "Template"]);
+  await p.click("#undo");
+  assert.deepEqual(await names(), original);
+  const { x, y } = await first.boundingBox();
+  await p.mouse.move(x + 30, y + 20);
+  await p.mouse.down();
+  await p.mouse.move(x + 30, y + 90);
+  await p.keyboard.press("Escape");
+  await p.mouse.up();
+  assert.deepEqual(await names(), original);
+  await p.click("#redo");
+  assert.equal(await p.evaluate(() => active().id), 3);
+  await p.locator(".row .movable").last().dragTo(first);
+  assert.deepEqual(await names(), original);
+});
+test("Touch dragging and merging work from the phone layer panel", async (t) => {
+  const p = await setup(t, true);
+  await p.tap("#mobileLayers");
+  await p.tap("#add");
+  const client = await p.context().newCDPSession(p);
+  const box = await p.locator(".movable").first().boundingBox();
+  const x = box.x + 30,
+    y = box.y + 20;
+  await client.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+  await client.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y + 60 }] });
+  await client.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  assert.deepEqual(await p.locator("#stack .select").allTextContents(), [
+    "Layer 1",
+    "Layer 2",
+    "Template",
+  ]);
+  await p.tap('[title="Options for Layer 1"]');
+  await p.tap('[title="Merge down"]');
+  assert.deepEqual(await p.locator("#stack .select").allTextContents(), ["Layer 2", "Template"]);
+});
