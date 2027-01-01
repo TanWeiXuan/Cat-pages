@@ -1,44 +1,96 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="google-site-verification" content="0AdLNEv7Rdz9_zLKa1A5o4Q_1lKgXtRdGuFaDvxXabo" />
-  <title>Draw Your Cat</title>
-  <link rel="stylesheet" href="style.css">
-</head>
-
-<body>
-  <h2>Draw Your Sitting Cat</h2>
-
-  <div class="controls">
-    <label>Brush size: <input type="range" id="brushSize" min="1" max="30" value="5"></label>
-    <button id="modeBtn">Switch to Erase</button>
-    <button id="undoBtn">Undo</button>
-    <button id="redoBtn">Redo</button>
-    <button id="clearBtn">Clear</button>
-    <button id="saveBtn">Save drawing</button>
-  </div>
-
-  <p class="zoom-info">
-    <strong>Zoom:</strong> Mouse wheel (desktop) or pinch (mobile) • 
-    <strong>Pan:</strong> Ctrl+drag (desktop) or two-finger drag (mobile)
-  </p>
-
-  <div id="canvas-container">
-    <canvas id="catCanvas"></canvas>
-  </div>
-
-  <p class="contribute">
-    Finished your masterpiece?<br>
-    <a href="https://github.com/TanWeiXuan/Cat" target="_blank" rel="noopener noreferrer">
-      Submit your cat on GitHub →
-    </a>
-  </p>
-
-  <script src="script.js"></script>
-</body>
-
-
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="google-site-verification" content="0AdLNEv7Rdz9_zLKa1A5o4Q_1lKgXtRdGuFaDvxXabo" />
+    <title>Cat. — Draw a cat</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <canvas id="wordmark" aria-label="Cat." role="img"></canvas>
+        <span class="line wide"></span>
+        <button data-icon="gallery" id="gallery" class="wide">Gallery</button>
+      </div>
+      <div class="poses" role="group" aria-label="Cat pose">
+        <button data-icon="sitting" data-pose="sitting" aria-pressed="true">Sitting</button>
+        <button data-icon="standing" data-pose="standing" aria-pressed="false">Standing</button>
+      </div>
+      <div class="actions">
+        <button id="undo" data-icon="undo" title="Undo (Ctrl or ⌘ Z)" disabled></button>
+        <button id="redo" data-icon="redo" title="Redo (Ctrl or ⌘ Shift Z)" disabled></button>
+        <span class="line wide"></span>
+        <button id="more" data-icon="more" title="More options" aria-expanded="false"></button>
+        <button id="save" class="primary" data-icon="download">
+          Save<span class="wide">&nbsp;cat</span>
+        </button>
+      </div>
+    </header>
+    <main id="studio">
+      <canvas id="view" aria-label="Cat drawing canvas"></canvas>
+      <canvas id="hint" aria-hidden="true"></canvas>
+      <div id="cursor"></div>
+      <aside class="tools float" aria-label="Drawing tools">
+        <button data-tool="brush" data-icon="brush" title="Brush (B)" aria-pressed="true"></button>
+        <button data-tool="eraser" data-icon="eraser" title="Eraser (E)" aria-pressed="false"></button>
+        <button data-tool="pan" data-icon="pan" title="Pan (H)" aria-pressed="false"></button>
+        <span class="line"></span>
+        <button data-icon="adjust" id="settings" title="Brush settings" aria-expanded="false"></button>
+        <div class="size">
+          <div class="sample"><i></i></div>
+          <input id="size" type="range" min="1" max="60" value="14" aria-label="Brush size in pixels" />
+          <output for="size" id="sizeText">14 px</output>
+        </div>
+        <button
+          class="compact"
+          data-icon="layers"
+          id="mobileLayers"
+          title="Layers"
+          aria-expanded="false"
+        ></button>
+      </aside>
+      <section id="settingsPanel" class="popover float" hidden>
+        <strong>Brush settings</strong>
+        <label for="smooth">Smoothing <output id="smoothText"></output></label>
+        <input type="range" min="0" max="100" id="smooth" value="30" />
+        <label><input type="checkbox" id="pressure" /> Use pen pressure</label>
+        <canvas id="swatch" aria-label="Brush preview"></canvas>
+      </section>
+      <section id="layers" class="float" aria-label="Layers">
+        <canvas id="peek" aria-hidden="true"></canvas>
+        <div class="layerTitle">
+          <button id="fold" data-icon="layers" title="Collapse layers">Layers</button>
+          <button id="add" data-icon="plus" title="Add layer"></button>
+        </div>
+        <div id="stack"></div>
+        <div class="opacity">
+          <label for="opacity">Opacity</label>
+          <input type="range" id="opacity" min="0" max="100" value="100" />
+          <output id="opacityText" for="opacity">100%</output>
+        </div>
+      </section>
+      <div class="viewTools">
+        <div class="zoom float">
+          <button id="minus" data-icon="minus" title="Zoom out (−)"></button>
+          <button id="percent" title="Reset zoom">100%</button>
+          <button id="plus" data-icon="plus" title="Zoom in (+)"></button>
+          <span class="line"></span>
+          <button id="fit" data-icon="fit" title="Fit cat (F)"></button>
+        </div>
+        <button class="float" data-icon="face" id="face" title="Zoom to face (Shift F)">Face</button>
+      </div>
+      <div class="bottom">
+        <span id="status" role="status"></span>
+        <button id="help" class="float" data-icon="help" title="Help and shortcuts"></button>
+      </div>
+      <div id="notice" role="status" hidden></div>
+    </main>
+    <div id="menu" role="group" class="float popover" hidden></div>
+    <input type="file" id="source" accept="image/png" hidden />
+    <dialog id="modal"><div id="dialogContent"></div></dialog>
+    <script src="ink.js"></script>
+    <script src="script.js"></script>
+  </body>
 </html>
