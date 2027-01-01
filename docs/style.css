@@ -953,6 +953,9 @@ dialog.large {
     padding: 9px;
     right: max(4%, calc(50% - 225px));
   }
+  #layers.open ~ .viewTools {
+    visibility: hidden;
+  }
   #layers.open,
   #layers.collapsed.open {
     display: block;
@@ -963,8 +966,20 @@ dialog.large {
   #layers.collapsed.open #add {
     display: inline-flex;
   }
+  .row button,
+  #add {
+    min-width: 40px;
+    min-height: 40px;
+  }
+  #menu button {
+    min-height: 44px;
+  }
+  #opacity,
+  #size {
+    height: 36px;
+  }
   #stack {
-    max-height: calc(100dvh - 345px);
+    max-height: calc(100dvh - 345px - env(safe-area-inset-bottom));
     min-height: 68px;
   }
   #settingsPanel {
@@ -1014,21 +1029,22 @@ dialog.large {
   #stack {
     max-height: calc(100dvh - 305px);
   }
+  :root {
+    --left: max(10px, env(safe-area-inset-left));
+    --right: max(10px, env(safe-area-inset-right));
+    --pad: max(13px, var(--left), var(--right));
+  }
   .tools {
-    bottom: 8px;
-    max-width: 45%;
-    left: 8px;
+    bottom: max(8px, env(safe-area-inset-bottom));
+    max-width: min(45%, calc(100% - var(--left) - var(--right) - 290px));
+    left: var(--left);
     transform: none;
   }
   .viewTools {
-    bottom: 12px;
-    right: 10px;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    right: var(--right);
     left: auto;
     transform: none;
-  }
-  #layers {
-    bottom: 74px;
-    right: 12px;
   }
 }
 @media (max-width: 355px) {
@@ -1049,14 +1065,14 @@ dialog.large {
     visibility: hidden;
   }
   .poses {
-    left: 10px;
+    left: var(--left);
     transform: none;
   }
   .poses button {
     padding: 0 9px;
   }
   .tools {
-    max-width: 51%;
+    max-width: min(51%, calc(100% - var(--left) - var(--right) - 280px));
   }
   .tools .line,
   #sizeText {
@@ -1070,14 +1086,16 @@ dialog.large {
   }
 }
 @media (max-height: 510px) and (orientation: landscape) {
-  #layers.open {
-    right: 10px;
-    bottom: 6px;
-    max-height: calc(100% - 12px);
+  #layers.open,
+  #layers.collapsed.open {
+    width: min(290px, 46%);
+    right: var(--right);
+    bottom: max(6px, env(safe-area-inset-bottom));
+    max-height: calc(100% - 12px - env(safe-area-inset-bottom));
     overflow: auto;
   }
   #stack {
-    max-height: calc(100dvh - 210px);
+    max-height: calc(100dvh - 210px - env(safe-area-inset-bottom));
   }
   .layerTitle {
     margin-bottom: 1px;
@@ -1087,5 +1105,38 @@ dialog.large {
   }
   .tools {
     gap: 1px;
+  }
+}
+
+@media (max-height: 510px) and (orientation: landscape) and (max-width: 560px) {
+  .tools {
+    max-width: calc(100% - var(--left) - var(--right) - 212px);
+  }
+  #layers.open,
+  #layers.collapsed.open {
+    width: 254px;
+  }
+  .tools:has(~ #layers.open) {
+    width: auto;
+  }
+  .tools:has(~ #layers.open) .size {
+    display: none;
+  }
+  #face {
+    font-size: 0;
+    padding: 0 6px;
+  }
+  button.withLabel#face .icon {
+    margin-right: 0;
+  }
+  .zoom .line {
+    display: none;
+  }
+  #percent {
+    min-width: 46px;
+  }
+  .poses button {
+    padding: 0 6px;
+    min-width: 0;
   }
 }

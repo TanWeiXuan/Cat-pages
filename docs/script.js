@@ -246,6 +246,7 @@ function paint() {
   screenCtx.fillStyle = "#99d9ea";
   screenCtx.fillRect(0, 0, w, h + 1);
   screenCtx.setTransform(ratio * k, 0, 0, ratio * k, x * ratio, y * ratio);
+  screenCtx.imageSmoothingQuality = ratio * k < 0.5 ? "medium" : "low";
   screenCtx.drawImage(artwork, offsetX, offsetY);
   $("percent").textContent = Math.round((k / base) * 100) + "%";
   const hint = $("hint"),

@@ -209,6 +209,8 @@ test("Touch dragging and merging work from the phone layer panel", async (t) => 
   const p = await setup(t, true);
   await p.tap("#mobileLayers");
   await p.tap("#add");
+  await p.tap(".movable:has-text('Layer 1')");
+  assert.equal(await p.evaluate(() => active().id), 1);
   const client = await p.context().newCDPSession(p);
   const box = await p.locator(".movable").first().boundingBox();
   const x = box.x + 30,
@@ -224,4 +226,35 @@ test("Touch dragging and merging work from the phone layer panel", async (t) => 
   await p.tap('[title="Options for Layer 1"]');
   await p.tap('[title="Merge down"]');
   assert.deepEqual(await p.locator("#stack .select").allTextContents(), ["Layer 2", "Template"]);
+});
+test("Phone controls fit on small portrait and landscape screens", async (t) => {
+  const p = await setup(t, true);
+  for (const [width, height] of [
+    [320, 568],
+    [480, 320],
+    [568, 320],
+    [844, 390],
+    [390, 844],
+  ]) {
+    await p.setViewportSize({ width, height });
+    await p.waitForFunction(() => camera.w === innerWidth);
+    const fits = await p.evaluate(() => {
+      const rect = (s) => document.querySelector(s).getBoundingClientRect();
+      const tools = rect(".tools"),
+        zoom = rect(".viewTools");
+      return (
+        (tools.right < zoom.left || zoom.bottom < tools.top) &&
+        rect(".poses").right < innerWidth &&
+        rect("#save").right < innerWidth &&
+        rect("#size").width >= 40
+      );
+    });
+    assert(fits, width + "px");
+    await p.tap("#mobileLayers");
+    await p.tap("#add");
+    const panel = await p.locator("#layers").boundingBox();
+    assert(panel.y >= 62 && panel.y + panel.height <= height);
+    await p.tap("#fold");
+    await p.tap("#undo");
+  }
 });
