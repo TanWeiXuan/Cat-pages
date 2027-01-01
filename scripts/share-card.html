@@ -16,7 +16,7 @@
   <!-- Serve the parent of the Cat and Cat-pages checkouts on localhost,
        then open this page and save the PNG in Cat-pages/docs/. -->
   <canvas id="card" width="1200" height="630"></canvas>
-  <a download="draw-a-cat.png" id="save">Save draw-a-cat.png</a>
+  <a download="draw-a-cat-0.png" id="save">Save draw-a-cat-0.png</a>
   <script src="../docs/ink.js"></script>
   <script type="module">
     const card = document.getElementById("card");
@@ -35,7 +35,7 @@
     ctx.fillRect(0, 0, 1200, 630);
 
     const cat = new Image();
-    cat.src = "../../Cat/cats/cat_sitting_cat.png";
+    cat.src = "../../Cat/cats/cat_sitting_0.png";
     await cat.decode();
     ctx.drawImage(cat, 1000, 80, 620, 456, 300, 174, 620, 456);
 
